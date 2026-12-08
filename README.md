@@ -11,7 +11,7 @@ A measurement-first study on 11.4 M loan-months of Fannie Mae data, with every r
 ![XGBoost](https://img.shields.io/badge/model-XGBoost-EB5B25)
 ![Databricks](https://img.shields.io/badge/runs%20on-Azure%20Databricks-FF3621?logo=databricks&logoColor=white)
 
-[Results](#results) · [What is different here](#what-is-different-here) · [Evidence](#evidence-in-pictures) · [Run the checks](#run-the-checks-no-data-no-cloud) · [Limitations](#limitations) · [Docs](docs/README.md)
+[Results](#results) · [What is different here](#what-is-different-here) · [Evidence](#evidence) · [Run the checks](#run-the-checks-no-data-no-cloud) · [Limitations](#limitations) · [Docs](docs/README.md)
 
 </div>
 
@@ -64,33 +64,65 @@ Most AutoFE write-ups report the best number. This one reports what the number i
 | **Label audit** | `ever` vs `point` horizon, 38 % right-censoring (no effect), forbearance. | [`docs/auditoria_etiqueta.md`](docs/auditoria_etiqueta.md) |
 | **Everything is recorded** | 168 training runs in [`evidencias/`](evidencias): a controlled sequence of hypotheses, negative results included, not a blind sweep. | |
 
-## Evidence in pictures
+## Evidence
 
-Captured from the project's results page, which is in Spanish (the working language of the project); the numbers match [`docs/results.md`](docs/results.md).
+### The measurement bench
 
-**The measurement bench**: paired seeds, A/A placebo, minimum detectable effect, Holm, bootstrap, and the logged holdout budget.
+With ~0.5 % positives among performing loans, two near-identical runs can differ by chance, so the instrument was built before any idea was tested.
 
-![Measurement bench](docs/img/measurement-bench.png)
+- **Paired seeds.** Both arms of a comparison use the same seeds; the *difference* is averaged, not the levels.
+- **A/A with a placebo.** Same configuration plus a pure-noise feature: observed difference −0.0009 ± 0.0012 (σ of the paired difference 0.0039).
+- **Minimum detectable effect.** 2.8 · σ / √n = 0.0049 with 5 seeds. Smaller effects cannot be told from noise.
+- **Noise source.** Sampling of loans dominates (σ 0.010), not the model seed (σ 0.002).
+- **Holm correction** when several families are tested together, and a **bootstrap over loans** on the final number (95 % CI 0.702 – 0.746).
+- **Test-year budget.** 3 queries since the specification was frozen, all logged in [`docs/holdout_log.jsonl`](docs/holdout_log.jsonl).
 
-**Candidate families**: only one passed validation, and it did not survive the test year.
+### Candidate feature families
 
-![Candidate feature families](docs/img/feature-families.png)
+Public series enter with their real publication lag (mortgage rate +1 month, unemployment +2, house prices +3 after quarter end).
+Only one family passed validation, and it did not survive the test year.
 
-**Anti-leakage**: a guard rewritten after it was shown to miss 4 of 7 seeded leaks.
+| Family | Idea | Δ Gini (validation) | Holm-adjusted p | Decision |
+|---|---|---|---|---|
+| `ltv` | LTV updated with state house prices | +0.0058 | 0.024 | accepted on validation; **no effect on test (+0.0001)** |
+| `refi` | Refinancing incentive (loan rate − market rate) | −0.0139 | 0.024 | hurts |
+| `macro` | State unemployment and its changes | −0.0146 | 0.011 | hurts |
+| `burnout` | History of refinancing opportunities | −0.0168 | 0.012 | hurts |
+| `ltv_mas` (batch 2) | Extension of `ltv` | −0.0010 vs `ltv` | 1.0 | no evidence |
+| `macro_rel` (batch 2) | Macro relative to the national mean of the month | −0.0005 | 1.0 | no evidence |
 
-![Leakage guard](docs/img/leakage-guard.png)
+**Why the macro-type families fail:** in training (2020–21) mortgage rates sit near 3 %, in the test year at 5–7 %. The trees never saw that range, so this is a regime shift. The relative version, designed to correct it, did not help either.
 
-**Every training run**, validation history (top) and the other evaluation sets (bottom). Most of the lift happens in rounds 1–2, when the model is re-tuned; later rounds measure noise and test ideas, and most ideas did not help.
+### Anti-leakage
+
+- **Static guard** ([`guarda.py`](guarda.py)): rejects `LEAD`/`FOLLOWING`, forbidden future-looking columns (the `malo_peor_mes_*` family and `meses_seguimiento`), windows without temporal order and non-temporal orderings. It catches **9 of 9** seeded leaks and lets 4 of 4 legitimate features through. The first version caught only 3 of 7.
+- **Shifted cutoff-T audit** ([`agent/corte_t.py`](agent/corte_t.py)): recomputes each feature on data truncated at a month T and requires identical past values. It is validated by mutation: a leak is injected and the test must fail. The first version had low power (a quarterly price index leaking at a quarter-end T went unseen) and was fixed.
+
+### Label audit
+
+- **Censoring:** 38 % of loans end before the panel does; treating terminal delinquents as bad changes Gini by +0.0004 ± 0.0018, immaterial.
+- **Forbearance 2020:** training without 2020 raises Gini by +0.0285 on a development split and +0.003 on test.
+- **Horizon:** `point` (exact month 12) gives 0.690 and `ever` (any month of 12) gives 0.662 on validation. They are different questions; `ever` is used.
+
+### The 168 training runs
+
+| Group | Trainings |
+|---|---|
+| Model rounds 1, 2, 3 (24 + 21 + 21) | 66 |
+| Feature families (batches 1 and 2) | 35 |
+| A/A noise test (10 seeds) | 20 |
+| Final test and fixed sample | 20 |
+| Censoring, forbearance, `point` vs `ever`, others | 27 |
+| **Total** | **168** |
+
+Counts are configurations × seeds per round; failed or stopped runs are not included. Exact numbers: [`evidencias/rondas_resumen.csv`](evidencias/rondas_resumen.csv).
+
+Most of the lift happens in rounds 1–2, when the model is re-tuned. Later rounds measure noise and test ideas, and most ideas did not help.
 
 ![Gini evolution, validation](docs/img/gini-evolution-validation.png)
 ![Gini on test and development sets](docs/img/gini-test-and-dev.png)
 
-<details>
-<summary>The 168 runs by group</summary>
-
-![Runs by group](docs/img/runs.png)
-
-</details>
+*The two charts above are generated by [`tools/grafico_evolucion.py`](tools/grafico_evolucion.py) and have Spanish labels.*
 
 ## How it works
 
