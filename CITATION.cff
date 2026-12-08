@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Leakage-safe evaluation of automated feature engineering: a mortgage delinquency case"
+type: software
+authors:
+  - family-names: "Argüelles"
+    given-names: "Manuel"
+license: MIT
+repository-code: "https://github.com/manuel-arguelles-ai/mortgage-delinquency-feature-eval"

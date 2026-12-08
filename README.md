@@ -53,15 +53,15 @@ Most AutoFE write-ups report the best number. This one reports what the number i
 
 | Practice | What was done | Where |
 |---|---|---|
-| **Noise floor first** | A/A test with a placebo feature, 10 seeds. σ of the paired difference 0.0039; minimum detectable effect with 5 seeds 0.0049. Sampling of loans (σ 0.0101) dominates model seed (σ 0.0023). | [`docs/medicion.md`](docs/medicion.md) |
+| **Noise floor first** | A/A test with a placebo feature, 10 seeds. σ of the paired difference 0.0039; minimum detectable effect with 5 seeds 0.0049. Sampling of loans (σ 0.0101) dominates model seed (σ 0.0023). | [`docs/en/measurement.md`](docs/en/measurement.md) |
 | **Paired comparisons** | Every comparison reuses the same seeds in both arms; the *difference* is averaged, not the levels. | [`docs/methodology.md`](docs/methodology.md) |
 | **Leakage guard, tested by mutation** | Seeds known leaks and checks they are caught: 9/9 (the first version caught 3/7). Rejects `LEAD`/`FOLLOWING`, future-looking columns, non-temporal orderings. | [`guarda.py`](guarda.py), [`tests/test_guarda.py`](tests/test_guarda.py) |
 | **Shifted cutoff-T audit** | Recomputes each feature with data truncated at T and demands the same past values. Validated by mutation; the first version missed quarterly-index leaks and was fixed. | [`agent/corte_t.py`](agent/corte_t.py), [`tests/`](tests) |
-| **As-of public series** | Mortgage rate (+1 month), state unemployment (+2), house prices (+3 after quarter end): each only after its real publication lag. | [`docs/series_externas.md`](docs/series_externas.md) |
-| **Multiple-testing control** | Holm correction across candidate families; loan-level bootstrap on the final number. | [`docs/resultado_final.md`](docs/resultado_final.md) |
+| **As-of public series** | Mortgage rate (+1 month), state unemployment (+2), house prices (+3 after quarter end): each only after its real publication lag. | [`docs/en/external-series.md`](docs/en/external-series.md) |
+| **Multiple-testing control** | Holm correction across candidate families; loan-level bootstrap on the final number. | [`docs/en/final-result.md`](docs/en/final-result.md) |
 | **A spent-holdout budget** | At most 3 queries to the test year, every one logged. | [`docs/holdout_log.jsonl`](docs/holdout_log.jsonl) |
 | **Candidate cards** | Each evaluated feature has a JSON card (hypothesis, config, result, verdict, evidence); schema-validated, 100 % coverage. | [`agent/`](agent) |
-| **Label audit** | `ever` vs `point` horizon, 38 % right-censoring (no effect), forbearance. | [`docs/auditoria_etiqueta.md`](docs/auditoria_etiqueta.md) |
+| **Label audit** | `ever` vs `point` horizon, 38 % right-censoring (no effect), forbearance. | [`docs/en/label-audit.md`](docs/en/label-audit.md) |
 | **Everything is recorded** | 168 training runs in [`evidencias/`](evidencias): a controlled sequence of hypotheses, negative results included, not a blind sweep. | |
 
 ## Evidence
@@ -202,7 +202,7 @@ tests/        mutation tests of the leak guard and the cutoff-T audit
 tools/        result assembly, acceptance criteria, charts
 ```
 
-Most deep documentation is in Spanish, the working language of the project; the README, [`docs/methodology.md`](docs/methodology.md), [`docs/results.md`](docs/results.md) and [`data/README.md`](data/README.md) are in English.
+All documentation is available in English under [`docs/en/`](docs/en); the Spanish originals (the working language of the project) stay in [`docs/`](docs) because the report generators write them. See the [documentation index](docs/README.md).
 
 ## Citation
 

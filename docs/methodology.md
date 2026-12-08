@@ -1,8 +1,8 @@
 # Methodology
 
-This document explains *how* the evaluation is built, in English. The Spanish originals with full detail
-are [`medicion.md`](medicion.md), [`auditoria_etiqueta.md`](auditoria_etiqueta.md),
-[`series_externas.md`](series_externas.md) and [`spec.md`](spec.md).
+This document explains *how* the evaluation is built. Full detail is in
+[`en/measurement.md`](en/measurement.md), [`en/label-audit.md`](en/label-audit.md),
+[`en/external-series.md`](en/external-series.md) and [`en/spec.md`](en/spec.md) (Spanish originals sit next to the `en/` folder).
 
 ## Problem
 
