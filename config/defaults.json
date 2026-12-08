@@ -1,0 +1,356 @@
+{
+  "_ayuda": "Valores por defecto de todo el pipeline. Para cambiar algo en una corrida sin tocar código: parámetro del job `overrides` con un JSON parcial, p. ej. {\"label\": {\"horizon\": 6, \"threshold\": 3}}. Se fusiona en profundidad sobre este archivo.",
+  "tables": {
+    "panel": "bronze.panel_raw",
+    "labels": "gold.labels",
+    "features": "gold.features",
+    "metrics": "gold.model_metrics",
+    "importance": "gold.feature_importance"
+  },
+  "columns": {
+    "loan": "id_prestamo",
+    "month": "mes",
+    "month_idx": "indice_mes",
+    "dq": "cuotas_atrasadas"
+  },
+  "label": {
+    "threshold": 2,
+    "horizon": 12,
+    "mode": "point",
+    "_mode": "point = atraso >= threshold EXACTAMENTE en el mes t+horizon (definición de referencia). ever = en CUALQUIER mes de t+1..t+horizon.",
+    "censoring": "drop",
+    "_censoring": "drop = se descartan las filas sin seguimiento completo. terminal_delinquent_as_bad = si el préstamo termina antes del horizonte y su última fila ya tenía atraso >= terminal_threshold, se etiqueta 1 (los que terminan atrasados son los peores casos).",
+    "terminal_threshold": 2
+  },
+  "features": {
+    "static_numeric": [
+      "ltv_original",
+      "ltv_combinado_original",
+      "tasa_original",
+      "plazo_meses",
+      "deuda_sobre_ingreso",
+      "puntaje_credito",
+      "puntaje_credito_conyuge",
+      "titulares",
+      "unidades_vivienda",
+      "monto_desembolsado",
+      "seguro_hipotecario_pct"
+    ],
+    "static_categorical": [
+      "canal",
+      "uso_vivienda",
+      "tipo_vivienda",
+      "primera_vivienda",
+      "metodo_tasacion",
+      "estado_eeuu",
+      "credito_monto_alto",
+      "credito_por_traslado",
+      "programa_especial",
+      "seguro_hipotecario_tipo"
+    ],
+    "current": [
+      "cuotas_atrasadas",
+      "saldo",
+      "tasa_actual",
+      "antiguedad_credito",
+      "meses_para_vencer",
+      "capital_pagado_mes"
+    ],
+    "lags": {
+      "cuotas_atrasadas": [
+        1,
+        3,
+        6,
+        12
+      ],
+      "saldo": [
+        3,
+        6
+      ]
+    },
+    "pct_change": {
+      "saldo": [
+        3,
+        6
+      ]
+    },
+    "windows": {
+      "cuotas_atrasadas": {
+        "max": [
+          3,
+          6,
+          12
+        ],
+        "count_ge1": [
+          12
+        ]
+      }
+    },
+    "derived": [
+      {
+        "name": "tasa_diff",
+        "sql": "tasa_actual - tasa_original"
+      },
+      {
+        "name": "saldo_pct_original",
+        "sql": "saldo / nullif(monto_desembolsado, 0)"
+      },
+      {
+        "name": "pct_plazo_transcurrido",
+        "sql": "antiguedad_credito / nullif(plazo_meses, 0)"
+      }
+    ],
+    "extra": [],
+    "_extra": "Aquí se enchufan variables nuevas (p. ej. las que proponga el agente): lista de {\"name\": ..., \"sql\": ...}. Solo pueden usar columnas del panel y ventanas hacia atrás.",
+    "exclude": [],
+    "familias": {
+      "_familias": "Cada familia es UNA hipótesis. Se activan con overrides: {\"features\":{\"familias\":{\"refi\":{\"activa\":true}}}}. Las series son «as-of»: solo usan datos ya publicados (docs/series_externas.md).",
+      "refi": {
+        "activa": false,
+        "hipotesis": "Quien paga una tasa por encima del mercado tiene más incentivo a refinanciar y menos a caer en mora cuando ya no puede pagar; el contraste tasa propia vs mercado discrimina.",
+        "externas": [
+          {
+            "alias": "tm",
+            "tabla": "bronze.ext_tasa_mercado",
+            "on": "tm.mes = p.mes",
+            "columnas": {
+              "ext_tasa_mercado": "tm.tasa_mercado",
+              "ext_tasa_mercado_prom12m": "tm.tasa_mercado_prom12m"
+            }
+          }
+        ],
+        "derived": [
+          {
+            "name": "incentivo_refi",
+            "sql": "tasa_original - ext_tasa_mercado"
+          },
+          {
+            "name": "incentivo_refi_rel",
+            "sql": "(tasa_original - ext_tasa_mercado) / nullif(tasa_original, 0)"
+          },
+          {
+            "name": "incentivo_refi_prom12m",
+            "sql": "tasa_original - ext_tasa_mercado_prom12m"
+          }
+        ]
+      },
+      "macro": {
+        "activa": false,
+        "hipotesis": "El desempleo del estado, con rezago de publicación, anticipa el deterioro de pagos mejor que las columnas del préstamo (Sirignano et al., arXiv 1607.02470).",
+        "externas": [
+          {
+            "alias": "du",
+            "tabla": "bronze.ext_desempleo_estado",
+            "on": "du.estado = p.estado_eeuu AND du.mes = p.mes",
+            "columnas": {
+              "ext_desempleo": "du.desempleo",
+              "ext_desempleo_cambio_6m": "du.desempleo_cambio_6m",
+              "ext_desempleo_cambio_12m": "du.desempleo_cambio_12m"
+            }
+          }
+        ],
+        "derived": []
+      },
+      "ltv": {
+        "activa": false,
+        "hipotesis": "El LTV actual (saldo sobre valor de la casa ajustado por el precio del estado) captura capital propio mejor que el LTV original.",
+        "externas": [
+          {
+            "alias": "pr",
+            "tabla": "bronze.ext_precios_estado",
+            "on": "pr.estado = p.estado_eeuu AND pr.mes = p.mes",
+            "columnas": {
+              "ext_indice_precios": "pr.indice_precios",
+              "ext_precios_cambio_12m": "pr.precios_cambio_12m"
+            },
+            "variable": true
+          },
+          {
+            "alias": "po",
+            "tabla": "bronze.ext_precios_estado",
+            "on": "po.estado = p.estado_eeuu AND po.mes = concat(substr(p.fecha_desembolso, 3, 4), substr(p.fecha_desembolso, 1, 2))",
+            "columnas": {
+              "ext_indice_precios_orig": "po.indice_precios"
+            },
+            "variable": false
+          }
+        ],
+        "derived": [
+          {
+            "name": "apreciacion_desde_origen",
+            "sql": "ext_indice_precios / nullif(ext_indice_precios_orig, 0) - 1"
+          },
+          {
+            "name": "ltv_actual_hpi",
+            "sql": "ltv_original * (saldo / nullif(monto_desembolsado, 0)) / nullif(ext_indice_precios / nullif(ext_indice_precios_orig, 0), 0)"
+          }
+        ]
+      },
+      "burnout": {
+        "activa": false,
+        "hipotesis": "Quien ya tuvo incentivo de refinanciar durante muchos meses y no lo hizo es menos sensible a oportunidades y más propenso a problemas de acceso a crédito (burnout).",
+        "externas": [
+          {
+            "alias": "tm",
+            "tabla": "bronze.ext_tasa_mercado",
+            "on": "tm.mes = p.mes",
+            "columnas": {
+              "ext_tasa_mercado": "tm.tasa_mercado",
+              "ext_tasa_mercado_prom12m": "tm.tasa_mercado_prom12m"
+            }
+          }
+        ],
+        "derived": [
+          {
+            "name": "meses_con_incentivo_refi",
+            "sql": "sum(CASE WHEN tasa_original - ext_tasa_mercado > 0.5 THEN 1 ELSE 0 END) OVER (PARTITION BY id_prestamo ORDER BY indice_mes ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)"
+          },
+          {
+            "name": "meses_con_incentivo_refi_12m",
+            "sql": "sum(CASE WHEN tasa_original - ext_tasa_mercado > 0.5 THEN 1 ELSE 0 END) OVER (PARTITION BY id_prestamo ORDER BY indice_mes ROWS BETWEEN 11 PRECEDING AND CURRENT ROW)"
+          }
+        ]
+      },
+      "ltv_mas": {
+        "activa": false,
+        "hipotesis": "Dentro de la familia aceptada (ltv): la evolución del LTV, su interacción con la carga de deuda, la apreciación relativa del estado y el capital propio en dólares aportan información que el LTV actual no resume.",
+        "externas": [
+          {
+            "alias": "pr",
+            "tabla": "bronze.ext_precios_estado",
+            "on": "pr.estado = p.estado_eeuu AND pr.mes = p.mes",
+            "columnas": {
+              "ext_indice_precios": "pr.indice_precios",
+              "ext_precios_cambio_12m": "pr.precios_cambio_12m"
+            },
+            "variable": true
+          },
+          {
+            "alias": "po",
+            "tabla": "bronze.ext_precios_estado",
+            "on": "po.estado = p.estado_eeuu AND po.mes = concat(substr(p.fecha_desembolso, 3, 4), substr(p.fecha_desembolso, 1, 2))",
+            "columnas": {
+              "ext_indice_precios_orig": "po.indice_precios"
+            },
+            "variable": false
+          }
+        ],
+        "derived": [
+          {
+            "name": "apreciacion_desde_origen",
+            "sql": "ext_indice_precios / nullif(ext_indice_precios_orig, 0) - 1"
+          },
+          {
+            "name": "ltv_actual_hpi",
+            "sql": "ltv_original * (saldo / nullif(monto_desembolsado, 0)) / nullif(ext_indice_precios / nullif(ext_indice_precios_orig, 0), 0)"
+          },
+          {
+            "name": "ltv_x_dti",
+            "sql": "(ltv_original * (saldo / nullif(monto_desembolsado, 0)) / nullif(ext_indice_precios / nullif(ext_indice_precios_orig, 0), 0)) * deuda_sobre_ingreso"
+          },
+          {
+            "name": "ltv_cambio_3m",
+            "sql": "(ltv_original * (saldo / nullif(monto_desembolsado, 0)) / nullif(ext_indice_precios / nullif(ext_indice_precios_orig, 0), 0)) - lag(ltv_original * (saldo / nullif(monto_desembolsado, 0)) / nullif(ext_indice_precios / nullif(ext_indice_precios_orig, 0), 0), 3) OVER (PARTITION BY id_prestamo ORDER BY indice_mes)"
+          },
+          {
+            "name": "ltv_max_12m",
+            "sql": "max(ltv_original * (saldo / nullif(monto_desembolsado, 0)) / nullif(ext_indice_precios / nullif(ext_indice_precios_orig, 0), 0)) OVER (PARTITION BY id_prestamo ORDER BY indice_mes ROWS BETWEEN 11 PRECEDING AND CURRENT ROW)"
+          },
+          {
+            "name": "aprec_estado_rel",
+            "sql": "ext_precios_cambio_12m - avg(ext_precios_cambio_12m) OVER (PARTITION BY mes)"
+          },
+          {
+            "name": "equity_usd_aprox",
+            "sql": "(monto_desembolsado / nullif(ltv_original, 0) * 100) * (ext_indice_precios / nullif(ext_indice_precios_orig, 0)) - saldo"
+          }
+        ]
+      },
+      "macro_rel": {
+        "activa": false,
+        "hipotesis": "La familia macro empeoró por usar el NIVEL del desempleo (cambia de régimen entre entrenamiento y prueba). La desviación respecto al promedio nacional del mismo mes no depende del nivel y sí distingue estados.",
+        "externas": [
+          {
+            "alias": "du",
+            "tabla": "bronze.ext_desempleo_estado",
+            "on": "du.estado = p.estado_eeuu AND du.mes = p.mes",
+            "columnas": {
+              "ext_desempleo": "du.desempleo",
+              "ext_desempleo_cambio_12m": "du.desempleo_cambio_12m"
+            },
+            "variable": false
+          }
+        ],
+        "derived": [
+          {
+            "name": "desempleo_rel_mes",
+            "sql": "ext_desempleo - avg(ext_desempleo) OVER (PARTITION BY mes)"
+          },
+          {
+            "name": "desempleo_cambio12_rel",
+            "sql": "ext_desempleo_cambio_12m - avg(ext_desempleo_cambio_12m) OVER (PARTITION BY mes)"
+          }
+        ]
+      }
+    }
+  },
+  "split": {
+    "train_start": "202001",
+    "train_end": "202212",
+    "test_start": "202401",
+    "test_end": "202412",
+    "_split": "Temporal con hueco: con horizonte 12, la etiqueta de un mes de entrenamiento mira 12 meses adelante; por eso test empieza >= train_end + horizonte.",
+    "sample_train": 1.0,
+    "sample_test": 0.5,
+    "sample_seed": 42,
+    "train_filter": "",
+    "_train_filter": "Condición SQL opcional que solo restringe el ENTRENAMIENTO (p. ej. cuotas_atrasadas = 0). La prueba se evalúa completa y por subconjuntos.",
+    "_sample": "Muestreo determinista por préstamo (hash del id): todos los meses de un préstamo caen de un solo lado."
+  },
+  "model": {
+    "type": "xgboost",
+    "params": {
+      "n_estimators": 300,
+      "max_depth": 3,
+      "learning_rate": 0.08,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "min_child_weight": 20,
+      "reg_lambda": 5.0,
+      "tree_method": "hist",
+      "n_jobs": 4
+    },
+    "scale_pos_weight": 1,
+    "random_state": null,
+    "_random_state": "Semilla del modelo. null = usa split.sample_seed. Fijar sample_seed y variar random_state aísla la varianza de entrenamiento de la de la muestra.",
+    "early_stopping": {
+      "enabled": false,
+      "rounds": 50,
+      "months": 3,
+      "_es": "Si enabled, los últimos `months` meses del ENTRENAMIENTO validan el número de árboles (n_estimators pasa a ser el máximo)."
+    },
+    "_decision": "Elegido en validación (rondas 1-3, docs/spec.md F2): depth 3, spw 1, 100 % de préstamos. Ninguna variante de la ronda 3 (depth 2/4, parada temprana, lr lento, regularización, colsample) lo superó."
+  },
+  "baseline": {
+    "gini": 0.72,
+    "fuente": "el solicitante, 22-oct-2026"
+  },
+  "mlflow": {
+    "experiment": "/Workspace/Users/<your-user>/pffeat_experiments"
+  },
+  "evaluation": {
+    "subsets": {
+      "al_dia": "cuotas_atrasadas == 0",
+      "ya_atrasado": "cuotas_atrasadas >= 1"
+    },
+    "_subsets": "Métricas adicionales sobre subconjuntos del test (expresión de pandas.query sobre las variables). 'al_dia' = solo préstamos sin atraso en el mes t: el problema difícil.",
+    "bootstrap": {
+      "n": 0,
+      "seed": 7,
+      "subsets": [
+        "al_dia"
+      ],
+      "_bootstrap": "n>0: IC95 del Gini por bootstrap de préstamos (global y subconjuntos listados)."
+    }
+  }
+}

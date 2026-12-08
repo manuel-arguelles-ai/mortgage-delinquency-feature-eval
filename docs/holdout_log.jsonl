@@ -1,0 +1,5 @@
+{"fecha": "2026-10-22", "desde_spec": false, "que": "línea base, 1 semilla (42) y comparación punto frente a ever"}
+{"fecha": "2026-10-23", "desde_spec": false, "que": "lote 01 de 13 variables (5 semillas) y «todos frente a solo clientes al día» (5 semillas)"}
+{"fecha": "2026-10-23", "desde_spec": true, "que": "ronda fin / sin_familias: Modelo final, 42 variables base, entrena 2020-01→2022-12 (5 semillas)", "commit": "18d7624"}
+{"fecha": "2026-10-23", "desde_spec": true, "que": "ronda fin / sin_2020: Modelo final, 42 variables base, entrena desde 202101 (5 semillas)", "commit": "18d7624"}
+{"fecha": "2026-10-23", "desde_spec": true, "que": "ronda fin / final: Modelo final + familias aceptadas (ltv), entrena desde 202101 (5 semillas)", "commit": "18d7624"}

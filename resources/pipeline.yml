@@ -1,0 +1,64 @@
+resources:
+  jobs:
+    pf_feat_pipeline:
+      name: pf_feat_pipeline
+      description: "Panel de hipotecas: carga parametrizable -> bronze (más tareas de features, modelo y agente por agregar)"
+      max_concurrent_runs: 4
+      timeout_seconds: 5400
+      queue:
+        enabled: true
+      parameters:
+        - {name: panel_file, default: "panel/behavioral_panel_es.parquet"}
+        - {name: file_format, default: "parquet"}
+        - {name: contract, default: "panel_es.json"}
+        - {name: rename_json, default: "{}"}
+        - {name: loan_col, default: ""}
+        - {name: time_col, default: ""}
+        - {name: time_format, default: ""}
+        - {name: partition_col, default: ""}
+        - {name: target_table, default: "bronze.panel_raw"}
+        - {name: mode, default: "overwrite"}
+        - {name: max_dup_pct, default: "0"}
+        - {name: overrides, default: "{}"}
+      environments:
+        - environment_key: ds
+          spec:
+            client: "2"
+            dependencies:
+              - xgboost>=2.0,<3.0
+      tasks:
+        - task_key: load_panel
+          environment_key: ds
+          notebook_task:
+            notebook_path: ../ingestion/load_panel.py
+            base_parameters:
+              run_id: "{{job.run_id}}"
+              panel_file: "{{job.parameters.panel_file}}"
+              file_format: "{{job.parameters.file_format}}"
+              contract: "{{job.parameters.contract}}"
+              rename_json: "{{job.parameters.rename_json}}"
+              loan_col: "{{job.parameters.loan_col}}"
+              time_col: "{{job.parameters.time_col}}"
+              time_format: "{{job.parameters.time_format}}"
+              partition_col: "{{job.parameters.partition_col}}"
+              target_table: "{{job.parameters.target_table}}"
+              mode: "{{job.parameters.mode}}"
+              max_dup_pct: "{{job.parameters.max_dup_pct}}"
+        - task_key: build_label
+          environment_key: ds
+          depends_on: [{task_key: load_panel}]
+          notebook_task:
+            notebook_path: ../features/build_label.py
+            base_parameters: {run_id: "{{job.run_id}}", overrides: "{{job.parameters.overrides}}"}
+        - task_key: build_features
+          environment_key: ds
+          depends_on: [{task_key: load_panel}]
+          notebook_task:
+            notebook_path: ../features/build_features.py
+            base_parameters: {run_id: "{{job.run_id}}", overrides: "{{job.parameters.overrides}}"}
+        - task_key: train
+          environment_key: ds
+          depends_on: [{task_key: build_label}, {task_key: build_features}]
+          notebook_task:
+            notebook_path: ../ml/train.py
+            base_parameters: {run_id: "{{job.run_id}}", overrides: "{{job.parameters.overrides}}"}

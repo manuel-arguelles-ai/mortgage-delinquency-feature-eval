@@ -1,0 +1,22 @@
+# Asset Bundle del pipeline con ML y agente de feature engineering. Requiere un workspace y un SQL Warehouse de Azure Databricks.
+#   export AZURE_CONFIG_DIR=$HOME/<azure-config-dir> DATABRICKS_BUNDLE_ENGINE=direct
+#   databricks bundle validate -p DEFAULT
+bundle:
+  name: pffeat
+
+include:
+  - resources/*.yml
+
+variables:
+  warehouse_id:
+    description: SQL Warehouse serverless 
+    default: <warehouse-id>
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://<your-workspace>.azuredatabricks.net
+      # carpeta restringida al dueño: /Workspace/Shared la puede editar cualquier usuario del workspace (p. ej. otro revisor).
+      # Si se agrega una tarea dbt, su ruta no admite `@`: usar un principal sin correo o mover solo esa carpeta.
+      root_path: /Workspace/Users/<your-user>/pffeat/dev

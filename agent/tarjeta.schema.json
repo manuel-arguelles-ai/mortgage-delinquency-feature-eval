@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tarjeta de conocimiento de una variable o familia",
+  "description": "Una tarjeta por prueba, con éxito o fracaso. El delta es condicional a baseline_id: si cambia la base, la tarjeta pasa a obsoleta hasta re-medirla. 'inconclusa' (por debajo del efecto mínimo detectable) NO es 'rechazada'.",
+  "type": "object",
+  "required": ["id", "schema_version", "estado", "creada_utc", "proponente", "hipotesis", "implementacion", "guarda_fuga", "medicion", "veredicto", "reproducibilidad"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^(feat|fam)-[a-z0-9_]+$"},
+    "schema_version": {"const": 1},
+    "estado": {"enum": ["propuesta", "guarda_ok", "medida", "aceptada", "rechazada", "inconclusa", "obsoleta"]},
+    "creada_utc": {"type": "string"},
+    "proponente": {"type": "object", "required": ["tipo"], "properties": {"tipo": {"enum": ["agente", "humano"]}, "detalle": {"type": "string"}}},
+    "hipotesis": {"type": "object", "required": ["enunciado", "familia"], "properties": {
+      "enunciado": {"type": "string", "minLength": 10}, "mecanismo": {"type": "string"}, "familia": {"type": "string"},
+      "fuente_idea": {"type": "object", "properties": {"tipo": {"type": "string"}, "url": {"type": "string"}, "licencia": {"type": "string"}, "uso": {"enum": ["idea_reformulada", "codigo_copiado", "propia"]}}}}},
+    "implementacion": {"type": "object", "required": ["sql"], "properties": {"sql": {"type": "string"}, "tablas_fuente": {"type": "array", "items": {"type": "string"}}, "convencion_fecha": {"type": "string"}}},
+    "guarda_fuga": {"type": "object", "required": ["estatica", "corte_desplazado"], "properties": {
+      "estatica": {"enum": ["ok", "rechazada", "no_aplica"]}, "corte_desplazado": {"enum": ["ok", "fuga", "no_corrido"]}}},
+    "medicion": {"type": "object", "required": ["baseline_id", "contexto", "semillas"], "properties": {
+      "baseline_id": {"type": "string"}, "contexto": {"enum": ["validacion", "test"]}, "semillas": {"type": "integer", "minimum": 0},
+      "delta_gini": {"type": ["number", "null"]}, "error_estandar": {"type": ["number", "null"]}, "mde_gini": {"type": ["number", "null"]},
+      "p_valor": {"type": ["number", "null"]}, "p_ajustado": {"type": ["number", "null"]}, "regla": {"type": "string"}, "medido_en_lote": {"type": "boolean"}}},
+    "veredicto": {"type": "object", "required": ["resultado", "codigos_razon"], "properties": {
+      "resultado": {"enum": ["aceptada", "rechazada", "inconclusa", "pendiente"]},
+      "codigos_razon": {"type": "array", "items": {"enum": ["sin_senal", "redundante_con", "inestable_en_tiempo", "fuga", "costo", "bajo_mde", "medido_en_lote", "no_supera_holm"]}},
+      "explicacion": {"type": "string"}}},
+    "reproducibilidad": {"type": "object", "required": ["git_commit"], "properties": {"git_commit": {"type": "string"}, "tablas": {"type": "array", "items": {"type": "string"}}}}
+  }
+}

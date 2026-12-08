@@ -1,0 +1,162 @@
+{
+ "F0-01": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F0-02": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F0-03": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F0-04": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F0-05": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F1-01": {
+  "estado": "cumple",
+  "evidencia": "fuga detectada: 9/9 | legítimas aceptadas: 4/4",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F1-02": {
+  "estado": "cumple",
+  "evidencia": "as-of correcto: dif máx 0.0 (debe ser 0) | as-of con fuga: dif máx 42.6099999999999 (debe ser > 0)",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F1-03": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F1-04": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F1-05": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F2-01": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F2-02": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F2-03": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F2-04": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F2-05": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F2-06": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F3-01": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F3-02": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F3-03": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "F3-04": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:45"
+ },
+ "F3-05": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:45"
+ },
+ "F3-06": {
+  "estado": "cumple",
+  "evidencia": "19 tarjetas, 0 errores",
+  "fecha": "2026-10-23 05:45"
+ },
+ "F4-01": {
+  "estado": "cumple",
+  "evidencia": "19 tarjetas, 0 errores",
+  "fecha": "2026-10-23 05:45"
+ },
+ "F4-02": {
+  "estado": "cumple",
+  "evidencia": "19 tarjetas, 0 errores",
+  "fecha": "2026-10-23 05:45"
+ },
+ "F4-04": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:45"
+ },
+ "F5-02": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:45"
+ },
+ "G-01": {
+  "estado": "cumple",
+  "evidencia": "consulta -> true",
+  "fecha": "2026-10-23 05:44"
+ },
+ "G-02": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "G-03": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "G-05": {
+  "estado": "cumple",
+  "evidencia": "fuga detectada: 9/9 | legítimas aceptadas: 4/4",
+  "fecha": "2026-10-23 05:44"
+ },
+ "G-06": {
+  "estado": "cumple",
+  "evidencia": "",
+  "fecha": "2026-10-23 05:44"
+ },
+ "G-07": {
+  "estado": "cumple",
+  "evidencia": "firmado por el autor: el solicitante confirma: próximos 12 meses = en algún mes de t+1..t+12 (modo ever)",
+  "fecha": "2026-10-23 02:20"
+ }
+}

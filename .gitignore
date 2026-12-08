@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.databricks/
+# Loan-level data is never committed (see data/README.md)
+data/*.parquet
+data/panel/

@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "nota": "Fuente única de los criterios de aceptación. docs/spec.md muestra las tablas generadas desde aquí (python3 tools/criterios.py md). Tipos: auto = comando local; corrida = se verifica con una consulta sobre una corrida en Databricks; manual = firma de una persona; decision = la toma Manu o el solicitante.",
+  "criterios": [
+    {
+      "id": "G-01",
+      "fase": "G",
+      "tipo": "corrida",
+      "enunciado": "Meta: Gini medio en clientes al día (test 2024, etiqueta ever, 12 meses, umbral 2) >= 0,72 sobre 5 semillas",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) >= 5 AND avg(gini_al_dia) >= 0.72 THEN 'true' ELSE 'false' END FROM pffeat.gold.resultado_final"
+      }
+    },
+    {
+      "id": "G-02",
+      "fase": "G",
+      "tipo": "auto",
+      "enunciado": "El resultado final se reporta con IC95 por bootstrap de préstamos, no solo con la media",
+      "requiere": [
+        "docs/resultado_final.md"
+      ],
+      "verifica": {
+        "cmd": "grep -q 'IC95' docs/resultado_final.md"
+      }
+    },
+    {
+      "id": "G-03",
+      "fase": "G",
+      "tipo": "auto",
+      "enunciado": "El test 2024 se consulta como máximo 3 veces desde la spec, y cada consulta queda en el registro (las previas se listan como contaminación conocida)",
+      "requiere": [
+        "docs/holdout_log.jsonl"
+      ],
+      "verifica": {
+        "cmd": "python3 -c \"import json;n=sum(1 for l in open('docs/holdout_log.jsonl') if json.loads(l).get('desde_spec'));assert n<=3\""
+      }
+    },
+    {
+      "id": "G-04",
+      "fase": "G",
+      "tipo": "manual",
+      "enunciado": "Un número reportado se reproduce desde su run_id y commit con un solo comando, dentro de la tolerancia de semilla"
+    },
+    {
+      "id": "G-05",
+      "fase": "G",
+      "tipo": "auto",
+      "enunciado": "La suite de guarda anti-fuga (tests/test_guarda.py) pasa; la auditoría de corte T se mide aparte en F1-03",
+      "requiere": [
+        "tests/test_guarda.py"
+      ],
+      "verifica": {
+        "cmd": "python3 tests/test_guarda.py"
+      }
+    },
+    {
+      "id": "G-06",
+      "fase": "G",
+      "tipo": "auto",
+      "enunciado": "Antes del 1-nov-2026 las tablas de resultados y las métricas están exportadas fuera de Azure",
+      "requiere": [
+        "evidencias"
+      ],
+      "verifica": {
+        "cmd": "test $(ls evidencias | wc -l) -ge 3"
+      }
+    },
+    {
+      "id": "G-07",
+      "fase": "G",
+      "tipo": "decision",
+      "enunciado": "el solicitante confirma la definición de etiqueta: 12 meses «en algún mes» (ever) o «exactamente en el mes 12» (point); queda escrita en problema.md"
+    },
+    {
+      "id": "F0-01",
+      "fase": "F0",
+      "tipo": "corrida",
+      "enunciado": "Prueba A/A: al menos 10 réplicas pareadas base contra base con una variable placebo (permutada dentro de cada mes)",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) >= 10 THEN 'true' ELSE 'false' END FROM pffeat.gold.aa_placebo"
+      }
+    },
+    {
+      "id": "F0-02",
+      "fase": "F0",
+      "tipo": "auto",
+      "enunciado": "Quedan documentados σ de la diferencia pareada y el efecto mínimo detectable (MDE) para 5 semillas",
+      "requiere": [
+        "docs/medicion.md"
+      ],
+      "verifica": {
+        "cmd": "grep -q 'MDE' docs/medicion.md && grep -q 'σ' docs/medicion.md"
+      }
+    },
+    {
+      "id": "F0-03",
+      "fase": "F0",
+      "tipo": "auto",
+      "enunciado": "El evaluador calcula IC95 por bootstrap sobre préstamos y lo guarda en la bitácora",
+      "verifica": {
+        "cmd": "grep -q 'bootstrap' agent/evaluar_lote.py"
+      }
+    },
+    {
+      "id": "F0-04",
+      "fase": "F0",
+      "tipo": "auto",
+      "enunciado": "Se separa la varianza de datos (muestra de préstamos) de la de entrenamiento (semilla del modelo con split fijo) y se documenta cuál domina",
+      "requiere": [
+        "docs/medicion.md"
+      ],
+      "verifica": {
+        "cmd": "grep -q 'split fijo' docs/medicion.md"
+      }
+    },
+    {
+      "id": "F0-05",
+      "fase": "F0",
+      "tipo": "auto",
+      "enunciado": "problema.md refleja lo vigente: ever, 12 meses, ~1,9 % de positivos, base 0,694 y meta 0,72 como Gini",
+      "verifica": {
+        "cmd": "grep -q '0,694' docs/problema.md && grep -q '1,9' docs/problema.md"
+      }
+    },
+    {
+      "id": "F1-01",
+      "fase": "F1",
+      "tipo": "auto",
+      "enunciado": "La guarda rechaza los 9 casos de fuga sembrados (lead, FOLLOWING, malo_peor_mes_*, ventana sin marco sobre toda la partición, count(*) de partición, meses_seguimiento, max(indice_mes) de partición, orden no temporal, subconsulta), acepta las legítimas y las 42 variables vigentes",
+      "requiere": [
+        "tests/test_guarda.py"
+      ],
+      "verifica": {
+        "cmd": "python3 tests/test_guarda.py"
+      },
+      "nota": "Antes de la corrección detectaba 3 de 7 (medido el 2026-10-23)."
+    },
+    {
+      "id": "F1-02",
+      "fase": "F1",
+      "tipo": "auto",
+      "enunciado": "Validación por mutación: la prueba de corte T desplazado se pone en rojo con una variable con fuga sembrada, tanto en variables del panel como en series externas (T a mitad de trimestre)",
+      "requiere": [
+        "tests/test_corte_t.py",
+        "tests/test_corte_t_externas.py"
+      ],
+      "verifica": {
+        "cmd": ".venv/bin/python tests/test_corte_t.py && .venv/bin/python tests/test_corte_t_externas.py"
+      }
+    },
+    {
+      "id": "F1-03",
+      "fase": "F1",
+      "tipo": "corrida",
+      "enunciado": "La prueba de corte T desplazado da diferencia 0 para todas las variables vigentes (42 base + aceptadas)",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) >= 42 AND sum(CASE WHEN resultado <> 'ok' THEN 1 ELSE 0 END) = 0 THEN 'true' ELSE 'false' END FROM pffeat.gold.auditoria_corte_t"
+      }
+    },
+    {
+      "id": "F1-04",
+      "fase": "F1",
+      "tipo": "corrida",
+      "enunciado": "Política de censura terminal_delinquent_as_bad probada con 5 semillas y su efecto sobre el Gini registrado",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) >= 5 THEN 'true' ELSE 'false' END FROM pffeat.gold.censura_resultados"
+      }
+    },
+    {
+      "id": "F1-05",
+      "fase": "F1",
+      "tipo": "auto",
+      "enunciado": "Efecto de las moratorias 2020-2021 medido (entrenar desde 2021-07 frente a 2020-01) y escrito en la auditoría de etiqueta",
+      "requiere": [
+        "docs/auditoria_etiqueta.md"
+      ],
+      "verifica": {
+        "cmd": "grep -qi 'moratoria' docs/auditoria_etiqueta.md && grep -qi 'delta' docs/auditoria_etiqueta.md"
+      }
+    },
+    {
+      "id": "F1-06",
+      "fase": "F1",
+      "tipo": "manual",
+      "enunciado": "Seguimiento manual a ciegas de 5 préstamos: valores de 3 variables y de la etiqueta recalculados a mano desde el panel coinciden con las tablas gold"
+    },
+    {
+      "id": "F2-01",
+      "fase": "F2",
+      "tipo": "auto",
+      "enunciado": "Ronda 2 definida con al menos 4 configuraciones que combinan los ganadores de la ronda 1",
+      "requiere": [
+        "tools/barridos/ronda2.json"
+      ],
+      "verifica": {
+        "cmd": "python3 -c \"import json;assert len(json.load(open('tools/barridos/ronda2.json'))['configuraciones'])>=4\""
+      }
+    },
+    {
+      "id": "F2-02",
+      "fase": "F2",
+      "tipo": "auto",
+      "enunciado": "La configuración se elige solo con el split de validación (el mismo de la ronda 1)",
+      "requiere": [
+        "tools/barridos/ronda2.json"
+      ],
+      "verifica": {
+        "cmd": "python3 -c \"import json;a=json.load(open('tools/barridos/ronda1.json'))['split'];b=json.load(open('tools/barridos/ronda2.json'))['split'];assert a==b\""
+      }
+    },
+    {
+      "id": "F2-03",
+      "fase": "F2",
+      "tipo": "corrida",
+      "enunciado": "La configuración elegida se confirma una sola vez en el test 2024 con 5 semillas",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) = 5 THEN 'true' ELSE 'false' END FROM pffeat.gold.resultado_final"
+      }
+    },
+    {
+      "id": "F2-04",
+      "fase": "F2",
+      "tipo": "corrida",
+      "enunciado": "Mejora media >= +0,010 de Gini en clientes al día frente a la base 0,694",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) >= 5 AND avg(gini_al_dia) >= 0.704 THEN 'true' ELSE 'false' END FROM pffeat.gold.resultado_final"
+      }
+    },
+    {
+      "id": "F2-05",
+      "fase": "F2",
+      "tipo": "auto",
+      "enunciado": "La configuración ganadora queda como valor por defecto en config/defaults.json (todo sigue parametrizable)",
+      "verifica": {
+        "cmd": "python3 -c \"import json;c=json.load(open('config/defaults.json'))['model'];assert c['params']['max_depth']<=4 and c['scale_pos_weight']!='auto'\""
+      }
+    },
+    {
+      "id": "F2-06",
+      "fase": "F2",
+      "tipo": "auto",
+      "enunciado": "El entrenamiento admite parada temprana controlada por configuración",
+      "verifica": {
+        "cmd": "grep -q 'early_stopping' ml/train.py"
+      }
+    },
+    {
+      "id": "F3-01",
+      "fase": "F3",
+      "tipo": "corrida",
+      "enunciado": "Tres series públicas cargadas con contrato (tasa de mercado, desempleo por estado, índice de precios por estado)",
+      "verifica": {
+        "sql": "SELECT CASE WHEN (SELECT count(*) FROM pffeat.bronze.ext_tasa_mercado) > 0 AND (SELECT count(*) FROM pffeat.bronze.ext_desempleo_estado) > 0 AND (SELECT count(*) FROM pffeat.bronze.ext_precios_estado) > 0 THEN 'true' ELSE 'false' END"
+      }
+    },
+    {
+      "id": "F3-02",
+      "fase": "F3",
+      "tipo": "auto",
+      "enunciado": "Cada serie documenta fuente, licencia, fecha de descarga y la regla de rezago por fecha de publicación (el valor del mes t solo usa datos publicados antes de t)",
+      "requiere": [
+        "docs/series_externas.md"
+      ],
+      "verifica": {
+        "cmd": "grep -qi 'publicación' docs/series_externas.md && grep -qi 'licencia' docs/series_externas.md"
+      }
+    },
+    {
+      "id": "F3-03",
+      "fase": "F3",
+      "tipo": "corrida",
+      "enunciado": "La auditoría de corte T incluye las variables derivadas de series externas y pasa",
+      "verifica": {
+        "sql": "SELECT CASE WHEN sum(CASE WHEN familia LIKE 'externa%' THEN 1 ELSE 0 END) > 0 AND sum(CASE WHEN resultado <> 'ok' THEN 1 ELSE 0 END) = 0 THEN 'true' ELSE 'false' END FROM pffeat.gold.auditoria_corte_t"
+      }
+    },
+    {
+      "id": "F3-04",
+      "fase": "F3",
+      "tipo": "corrida",
+      "enunciado": "Las 4 familias se evalúan con el mismo protocolo y p ajustados por Holm",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) = 4 AND sum(CASE WHEN p_ajustado IS NULL THEN 1 ELSE 0 END) = 0 THEN 'true' ELSE 'false' END FROM pffeat.gold.familias_resultado"
+      }
+    },
+    {
+      "id": "F3-05",
+      "fase": "F3",
+      "tipo": "corrida",
+      "enunciado": "Una familia se acepta solo si p ajustado < 0,05 y el delta supera el MDE; ninguna aceptada incumple esa regla",
+      "verifica": {
+        "sql": "SELECT CASE WHEN count(*) = 4 AND sum(CASE WHEN aceptada AND (p_ajustado >= 0.05 OR delta_gini < mde) THEN 1 ELSE 0 END) = 0 THEN 'true' ELSE 'false' END FROM pffeat.gold.familias_resultado"
+      }
+    },
+    {
+      "id": "F3-06",
+      "fase": "F3",
+      "tipo": "auto",
+      "enunciado": "Cada familia evaluada deja una tarjeta en la bitácora (con razón de negocio, resultado y código de razón si se rechaza)",
+      "requiere": [
+        "agent/validar_bitacora.py"
+      ],
+      "verifica": {
+        "cmd": ".venv/bin/python agent/validar_bitacora.py --min-familias 4"
+      }
+    },
+    {
+      "id": "F4-01",
+      "fase": "F4",
+      "tipo": "auto",
+      "enunciado": "Existe el esquema JSON de la tarjeta de conocimiento y el validador lo aplica a toda la bitácora",
+      "requiere": [
+        "agent/tarjeta.schema.json",
+        "agent/validar_bitacora.py"
+      ],
+      "verifica": {
+        "cmd": ".venv/bin/python agent/validar_bitacora.py"
+      }
+    },
+    {
+      "id": "F4-02",
+      "fase": "F4",
+      "tipo": "auto",
+      "enunciado": "Cobertura 100 %: cada candidata evaluada tiene tarjeta (candidatas evaluadas = tarjetas)",
+      "requiere": [
+        "agent/validar_bitacora.py"
+      ],
+      "verifica": {
+        "cmd": ".venv/bin/python agent/validar_bitacora.py --cobertura"
+      }
+    },
+    {
+      "id": "F4-03",
+      "fase": "F4",
+      "tipo": "manual",
+      "enunciado": "El agente propone solo dentro de familias aceptadas y la propuesta se revisa antes de gastar cómputo"
+    },
+    {
+      "id": "F4-04",
+      "fase": "F4",
+      "tipo": "auto",
+      "enunciado": "Tope de costo por ronda declarado: máximo de candidatas, entrenamientos y rondas sin aceptación",
+      "requiere": [
+        "agent/limites.json"
+      ],
+      "verifica": {
+        "cmd": "python3 -c \"import json;l=json.load(open('agent/limites.json'));assert all(k in l for k in ('max_candidatas','max_entrenamientos','max_rondas_sin_aceptacion'))\""
+      }
+    },
+    {
+      "id": "F5-01",
+      "fase": "F5",
+      "tipo": "manual",
+      "enunciado": "el solicitante revisa la web actualizada con el resultado final y sus preguntas pendientes quedan respondidas o anotadas"
+    },
+    {
+      "id": "F5-02",
+      "fase": "F5",
+      "tipo": "auto",
+      "enunciado": "Informe final con tabla de resultados, decisiones y límites, enlazado desde el índice del proyecto",
+      "requiere": [
+        "docs/resultado_final.md"
+      ],
+      "verifica": {
+        "cmd": "grep -q 'Límites' docs/resultado_final.md"
+      }
+    }
+  ]
+}

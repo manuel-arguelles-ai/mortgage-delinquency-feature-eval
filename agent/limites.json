@@ -1,0 +1,7 @@
+{
+  "max_candidatas": 15,
+  "max_entrenamientos": 40,
+  "max_rondas_sin_aceptacion": 3,
+  "max_consultas_test_desde_spec": 3,
+  "nota": "Por ronda del agente: a lo sumo 15 candidatas, 40 entrenamientos en Databricks y parada tras 3 rondas sin aceptar nada. El costo dominante son los entrenamientos de XGBoost, no los tokens del LLM."
+}
